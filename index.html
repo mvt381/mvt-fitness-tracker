@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="ATÓRA 10-Wochen-Plan: Strong, Fit, Zone 2, Makro-Tracking, Rezepte und Einkaufsliste." />
+  <meta name="theme-color" content="#0b0f17" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MVT Tracker" />
+  <title>MVT Fitness Tracker</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 512 512&quot;%3E%3Crect width=&quot;512&quot; height=&quot;512&quot; rx=&quot;112&quot; fill=&quot;%230b0f17&quot;/%3E%3Ccircle cx=&quot;146&quot; cy=&quot;256&quot; r=&quot;48&quot; fill=&quot;%23f97316&quot;/%3E%3Ccircle cx=&quot;256&quot; cy=&quot;256&quot; r=&quot;48&quot; fill=&quot;%2306b6d4&quot;/%3E%3Ccircle cx=&quot;366&quot; cy=&quot;256&quot; r=&quot;48&quot; fill=&quot;%2310b981&quot;/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <span class="dot dot-strong"></span>
+            <span class="dot dot-fit"></span>
+            <span class="dot dot-zone2"></span>
+          </div>
+          <div>
+            <h1>MVT Fitness Tracker</h1>
+            <p class="brand-subtitle">ATÓRA 10-Wochen · Strong · Fit · Zone 2 · High-Protein</p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button type="button" class="btn btn-ghost" id="btn-open-goals" title="Tagesziele für Kalorien, Protein, Carbs &amp; Fette anpassen">
+            <span class="btn-icon">◎</span>
+            <span>Ziele: <strong id="header-goals-label">2800 kcal · P 180g · C 340g · F 80g</strong></span>
+          </button>
+          <button type="button" class="btn btn-secondary" id="btn-export-json" title="Kompletten Stand als JSON sichern">
+            Export JSON
+          </button>
+          <button type="button" class="btn btn-secondary" id="btn-import-json" title="Gesicherte JSON-Datei laden">
+            Import JSON
+          </button>
+          <input type="file" id="input-import-file" accept=".json,application/json" hidden />
+          <button type="button" class="btn btn-ghost btn-danger-subtle" id="btn-open-reset" title="Woche oder Daten zurücksetzen">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <nav class="main-nav" aria-label="Hauptnavigation">
+        <button type="button" class="nav-tab is-active" data-tab="overview">Übersicht</button>
+        <button type="button" class="nav-tab" data-tab="training">Training</button>
+        <button type="button" class="nav-tab" data-tab="nutrition">Ernährung</button>
+        <button type="button" class="nav-tab" data-tab="shopping">
+          Einkaufsliste
+          <span class="nav-badge" id="shopping-count-badge">0</span>
+        </button>
+      </nav>
+    </header>
+
+    <main class="app-main">
+      <section id="view-overview" class="view-panel is-active" aria-labelledby="tab-overview"></section>
+      <section id="view-training" class="view-panel" aria-labelledby="tab-training" hidden></section>
+      <section id="view-nutrition" class="view-panel" aria-labelledby="tab-nutrition" hidden></section>
+      <section id="view-shopping" class="view-panel" aria-labelledby="tab-shopping" hidden></section>
+    </main>
+  </div>
+
+  <!-- Modal: Mahlzeit hinzufügen / bearbeiten -->
+  <div class="modal-backdrop" id="meal-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="meal-modal-title">
+      <div class="modal-header">
+        <h2 id="meal-modal-title">Mahlzeit bearbeiten</h2>
+        <button type="button" class="icon-btn" data-close-modal="meal-modal" aria-label="Schließen">✕</button>
+      </div>
+      <form id="meal-form" class="modal-body">
+        <input type="hidden" id="meal-mode" value="add-to-day" />
+        <input type="hidden" id="meal-day-id" value="" />
+        <input type="hidden" id="meal-instance-id" value="" />
+        <input type="hidden" id="meal-template-id" value="" />
+
+        <div class="form-grid">
+          <label class="field field-span-2">
+            <span>Name der Mahlzeit</span>
+            <input type="text" id="meal-name" required placeholder="z. B. Skyr-Bowl mit Beeren" />
+          </label>
+
+          <label class="field field-span-2">
+            <span>Kategorie / Slot</span>
+            <select id="meal-slot">
+              <option value="Frühstück">Frühstück</option>
+              <option value="Hauptmahlzeit">Hauptmahlzeit</option>
+              <option value="Snack">Snack</option>
+            </select>
+          </label>
+
+          <div class="field-row-4 field-span-2">
+            <label class="field">
+              <span>Kalorien (kcal)</span>
+              <input type="number" id="meal-calories" min="0" step="5" required />
+            </label>
+            <label class="field">
+              <span>Protein (g)</span>
+              <input type="number" id="meal-protein" min="0" step="1" required />
+            </label>
+            <label class="field">
+              <span>Carbs (g)</span>
+              <input type="number" id="meal-carbs" min="0" step="1" required />
+            </label>
+            <label class="field">
+              <span>Fette (g)</span>
+              <input type="number" id="meal-fat" min="0" step="1" required />
+            </label>
+          </div>
+
+          <label class="field field-span-2">
+            <span>Zubereitung / Notiz (optional)</span>
+            <textarea id="meal-prep-note" rows="2" placeholder="Kurzer Hinweis zur Zubereitung..."></textarea>
+          </label>
+        </div>
+
+        <div class="ingredients-editor">
+          <div class="ingredients-editor-head">
+            <h3>Zutaten (für automatische Einkaufsliste)</h3>
+            <button type="button" class="btn btn-small btn-secondary" id="btn-add-ingredient-row">+ Zutat</button>
+          </div>
+          <div id="meal-ingredients-list" class="ingredients-rows"></div>
+        </div>
+
+        <label class="checkbox-inline" id="meal-save-template-wrap">
+          <input type="checkbox" id="meal-save-as-template" checked />
+          <span>Auch in der Rezept-Bibliothek speichern / aktualisieren</span>
+        </label>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="meal-modal">Abbrechen</button>
+          <button type="submit" class="btn btn-primary">Speichern</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Tagesziele -->
+  <div class="modal-backdrop" id="goals-modal" hidden>
+    <div class="modal-card modal-card-sm" role="dialog" aria-modal="true" aria-labelledby="goals-modal-title">
+      <div class="modal-header">
+        <h2 id="goals-modal-title">Tagesziele Ernährung</h2>
+        <button type="button" class="icon-btn" data-close-modal="goals-modal" aria-label="Schließen">✕</button>
+      </div>
+      <form id="goals-form" class="modal-body">
+        <div class="field">
+          <div class="slider-field-head">
+            <span>Tägliches Kalorienziel (2800–3500 kcal)</span>
+            <span class="tabular" id="goal-calories-badge">2800 kcal</span>
+          </div>
+          <div class="slider-input-pair">
+            <input type="range" id="goal-calories-slider" class="range-slider" min="2800" max="3500" step="50" value="2800" />
+            <input type="number" id="goal-calories-input" min="2800" max="3500" step="50" required />
+          </div>
+        </div>
+
+        <div class="field-row-3">
+          <label class="field">
+            <span>Protein (g)</span>
+            <input type="number" id="goal-protein-input" min="40" max="400" step="5" required />
+          </label>
+          <label class="field">
+            <span>Carbs (g)</span>
+            <input type="number" id="goal-carbs-input" min="20" max="700" step="5" required />
+          </label>
+          <label class="field">
+            <span>Fette (g)</span>
+            <input type="number" id="goal-fat-input" min="20" max="250" step="5" required />
+          </label>
+        </div>
+
+        <p class="helper-text" id="goal-macro-kcal-hint">Makro-Summe: 2800 kcal (P 180 g · C 340 g · F 80 g)</p>
+        <p class="helper-text">Änderungen werden sofort im Browser gespeichert und auf alle Tage angewendet.</p>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="goals-modal">Abbrechen</button>
+          <button type="submit" class="btn btn-primary">Ziele speichern</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Reset -->
+  <div class="modal-backdrop" id="reset-modal" hidden>
+    <div class="modal-card modal-card-sm" role="dialog" aria-modal="true" aria-labelledby="reset-modal-title">
+      <div class="modal-header">
+        <h2 id="reset-modal-title">Daten zurücksetzen</h2>
+        <button type="button" class="icon-btn" data-close-modal="reset-modal" aria-label="Schließen">✕</button>
+      </div>
+      <div class="modal-body reset-options">
+        <div class="reset-option-card">
+          <h3>Erledigt-Häkchen zurücksetzen</h3>
+          <p>Setzt alle Erledigt-Häkchen (alle 10 Trainingswochen, Läufe, Mahlzeiten, Einkaufsliste) zurück. Deine Gewichte, Wiederholungen/Zeiten, Notizen, Rezepte und Ziele bleiben erhalten.</p>
+          <button type="button" class="btn btn-secondary" id="btn-reset-checkmarks">Nur Häkchen zurücksetzen</button>
+        </div>
+        <div class="reset-option-card reset-option-danger">
+          <h3>Werkseinstellungen wiederherstellen</h3>
+          <p>Löscht lokale Änderungen im Browser und lädt den ursprünglichen 10-Wochen-ATÓRA-Plan (2800 kcal / 180 g Protein) neu.</p>
+          <button type="button" class="btn btn-danger" id="btn-reset-all">Alles auf Standard zurücksetzen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
